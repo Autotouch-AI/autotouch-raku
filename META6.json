@@ -1,0 +1,35 @@
+{
+  "meta-version": "0",
+  "raku": "6.d",
+  "name": "Autotouch",
+  "version": "0.1.0",
+  "auth": "zef:autotouch",
+  "api": "1",
+  "description": "Official Raku SDK for the Autotouch AI REST API",
+  "authors": [
+    "Autotouch AI <engineering@autotouch.ai>"
+  ],
+  "license": "MIT",
+  "provides": {
+    "Autotouch": "lib/Autotouch.rakumod"
+  },
+  "depends": [],
+  "build-depends": [],
+  "test-depends": [
+    "Test"
+  ],
+  "tags": [
+    "autotouch",
+    "api",
+    "rest",
+    "sdk",
+    "crm",
+    "sales"
+  ],
+  "source-url": "https://github.com/Autotouch-AI/autotouch-raku.git",
+  "support": {
+    "source": "https://github.com/Autotouch-AI/autotouch-raku",
+    "bugtracker": "https://github.com/Autotouch-AI/autotouch-raku/issues",
+    "email": "engineering@autotouch.ai"
+  }
+}
