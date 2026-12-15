@@ -1,0 +1,18 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Raku/setup-raku@v1
+      - name: Run unit tests
+        run: raku -Ilib t/01-basic.rakutest
+      - name: Install via zef
+        run: zef install --/test .
+      - name: Validate META6.json
+        run: |
+          raku -Ilib -e 'use Autotouch; my $m = Autotouch::JSON::decode("META6.json".IO.slurp); die "bad name" unless $m<name> eq "Autotouch"; say "META6 OK " ~ $m<name> ~ " " ~ $m<version>;'
