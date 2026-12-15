@@ -58,9 +58,9 @@ module JSON {
         rule TOP     { ^ <value> $ }
         token ws     { <[ \x20 \x09 \x0A \x0D ]>* }
         rule value   { <object> | <array> | <string> | <number> | <true> | <false> | <null> }
-        rule object  { '{' [ <pair> ** ',' ]? '}' }
+        rule object  { '{' <pair> *% ',' '}' }
         rule pair    { <string> ':' <value> }
-        rule array   { '[' [ <value> ** ',' ]? ']' }
+        rule array   { '[' <value> *% ',' ']' }
         token string { '"' $<chars>=( [ <-[ " \\ \x00..\x1F ]> | '\\' [ <[ " \\ / b f n r t ]> | 'u' <[ 0..9 a..f A..F ]> ** 4 ] ]* ) '"' }
         token number { '-'? [ '0' | <[ 1..9 ]> <[ 0..9 ]>* ] [ '.' <[ 0..9 ]>+ ]? [ <[ e E ]> <[ + - ]>? <[ 0..9 ]>+ ]? }
         token true   { 'true' }
