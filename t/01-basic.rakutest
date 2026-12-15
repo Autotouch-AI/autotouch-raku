@@ -1,0 +1,83 @@
+use Test;
+use Autotouch;
+
+plan 19;
+
+# 1. JSON round-trip
+my %sample = (
+    name   => "Alex \"Pro\" Smith",
+    active => True,
+    count  => 42,
+    score  => 0.95,
+    tags   => ['vip', 'enterprise'],
+    meta   => { nested => False, empty => Nil },
+);
+my $encoded = Autotouch::JSON::encode(%sample);
+my $decoded = Autotouch::JSON::decode($encoded);
+is $decoded<name>, 'Alex "Pro" Smith', 'JSON string escape round-trip';
+is $decoded<active>, True, 'JSON boolean true round-trip';
+is $decoded<count>, 42, 'JSON integer round-trip';
+is-deeply $decoded<tags>, ['vip', 'enterprise'], 'JSON array round-trip';
+is $decoded<meta><nested>, False, 'JSON nested boolean false round-trip';
+
+# 2. Client construction & env handling
+dies-ok { Autotouch::Client.new(api-key => '   ') }, 'rejects blank api-key';
+
+{
+    temp %*ENV<AUTOTOUCH_API_KEY> = 'at_test_env_key';
+    temp %*ENV<AUTOTOUCH_BASE_URL> = 'https://example.autotouch.test/api/';
+    my $c = Autotouch::Client.from-env;
+    is $c.api-key, 'at_test_env_key', 'from-env reads AUTOTOUCH_API_KEY';
+    is $c.base-url, 'https://example.autotouch.test/api', 'from-env strips trailing slash';
+}
+
+# 3. Mocked transport for REST API methods
+my @calls;
+my &mock-transport = sub ($method, $url, %headers, $body) {
+    @calls.push({ :$method, :$url, headers => %headers.clone, :$body });
+    if $url.ends-with('/auth/check') {
+        return { status => 200, body => '{"authenticated":true,"scopes":["leads:read","leads:write"]}' };
+    }
+    if $url.ends-with('/leads/missing') {
+        return { status => 404, body => '{"detail":"Lead not found"}' };
+    }
+    if $url.ends-with('/leads/delete') || $url.ends-with('/companies/delete') {
+        return { status => 200, body => '{"deleted_count":2}' };
+    }
+    return { status => 200, body => '{"id":"rec_123","ok":true}' };
+};
+
+my $client = Autotouch::Client.new(
+    api-key   => 'at_live_123',
+    base-url  => 'https://api.test/v1',
+    transport => &mock-transport,
+);
+
+my $auth = $client.auth-check;
+is $auth<authenticated>, True, 'auth-check returns parsed JSON';
+is @calls[*-1]<method>, 'GET', 'auth-check uses GET';
+is @calls[*-1]<headers><Authorization>, 'Bearer at_live_123', 'sets Bearer Authorization header';
+
+my $lead = $client.create-lead({ email => 'alex@acme.com', first_name => 'Alex' });
+is $lead<id>, 'rec_123', 'create-lead returns created lead';
+is @calls[*-1]<url>, 'https://api.test/v1/leads/', 'create-lead targets /leads/';
+
+$client.update-lead('lead_1', { title => 'VP Sales' });
+is @calls[*-1]<method>, 'PATCH', 'update-lead uses PATCH';
+
+$client.add-contact-channels('lead_1', { emails => ['alt@acme.com'] });
+is @calls[*-1]<url>, 'https://api.test/v1/leads/lead_1/contact-channels', 'add-contact-channels hits canonical path';
+
+my $del = $client.delete-leads(['lead_1', 'lead_2']);
+is $del<deleted_count>, 2, 'delete-leads returns deleted count';
+my $del-payload = Autotouch::JSON::decode(@calls[*-1]<body>);
+is-deeply $del-payload<selection><ids>, ['lead_1', 'lead_2'], 'delete-leads sends canonical selection payload';
+
+$client.query-companies({ limit => 10 });
+is @calls[*-1]<url>, 'https://api.test/v1/companies/query', 'query-companies hits /companies/query';
+
+throws-like { $client.get-lead('missing') },
+    Autotouch::APIError,
+    status  => 404,
+    message => /'Lead not found'/,
+    'non-2xx response throws Autotouch::APIError with parsed detail';

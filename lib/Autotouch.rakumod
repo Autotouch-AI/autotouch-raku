@@ -90,25 +90,29 @@ module JSON {
         }
         method string($/) {
             my $raw = ~$<chars>;
-            $raw ~~ s:g/ \\ ( <[ " \\ / b f n r t ]> | 'u' (<[ 0..9 a..f A..F ]> ** 4) ) /{
-                my $esc = ~$0;
-                if $esc.starts-with('u') {
-                    :16($esc.substr(1)).chr;
-                } else {
-                    given $esc {
-                        when '"'  { '"' }
-                        when '\\' { '\\' }
-                        when '/'  { '/' }
-                        when 'b'  { "\b" }
-                        when 'f'  { "\f" }
-                        when 'n'  { "\n" }
-                        when 'r'  { "\r" }
-                        when 't'  { "\t" }
-                        default   { $esc }
+            my $unescaped = $raw.subst(
+                / \\ ( <[ " \\ / b f n r t ]> | 'u' <[ 0..9 a..f A..F ]> ** 4 ) /,
+                -> $m {
+                    my $esc = ~$m[0];
+                    if $esc.starts-with('u') {
+                        :16($esc.substr(1)).chr;
+                    } else {
+                        given $esc {
+                            when '"'  { '"' }
+                            when '\\' { '\\' }
+                            when '/'  { '/' }
+                            when 'b'  { "\b" }
+                            when 'f'  { "\f" }
+                            when 'n'  { "\n" }
+                            when 'r'  { "\r" }
+                            when 't'  { "\t" }
+                            default   { $esc }
+                        }
                     }
-                }
-            }/;
-            make $raw;
+                },
+                :g
+            );
+            make $unescaped;
         }
     }
 
