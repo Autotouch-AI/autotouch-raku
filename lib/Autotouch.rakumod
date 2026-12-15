@@ -28,13 +28,13 @@ class APIError is Exception is export {
 module JSON {
     sub escape-str(Str:D $s --> Str) {
         my $out = $s;
-        $out ~~ s:g/ \\ /\\\\/;
-        $out ~~ s:g/ \" /\\"/;
-        $out ~~ s:g/ \b /\\b/;
-        $out ~~ s:g/ \f /\\f/;
-        $out ~~ s:g/ \n /\\n/;
-        $out ~~ s:g/ \r /\\r/;
-        $out ~~ s:g/ \t /\\t/;
+        $out ~~ s:g/ "\\" /\\\\/;
+        $out ~~ s:g/ "\"" /\\"/;
+        $out ~~ s:g/ "\b" /\\b/;
+        $out ~~ s:g/ "\f" /\\f/;
+        $out ~~ s:g/ "\n" /\\n/;
+        $out ~~ s:g/ "\r" /\\r/;
+        $out ~~ s:g/ "\t" /\\t/;
         '"' ~ $out ~ '"';
     }
 
